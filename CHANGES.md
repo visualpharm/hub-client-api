@@ -2,6 +2,12 @@
 
 ## Unreleased (API 1, rules rev 5)
 
+Unread Space pages (module hubbahub-space 0.22.0, feature space.pages.unread; v1.js unchanged): snapshot key space_pages_unread —
+the number of pages whose rev is above the one the owner has seen; POST /api/space/pages/seen {id | name | slug} answers
+space_pages_seen {ok, unread} and marks the page's current rev. 400/404/403 are final: the client drops the mark silently. The hub
+gives a number, not a list: which page is unread the client keeps itself (the rev it marked on open, per hub), and it does not send
+a waiting mark for a page edited after it was seen (the body carries no rev). iPhone and Mac: hub-ios branch task/cc-space-pages-unread.
+
 POST /api/voice/stream (core PR #655, Plugin API 1.36) behind feature voice.stream: body {id, seq, mime audio/L16;rate=16000;channels=1,
 data, final, session}, answer voice_stream {text, done}, 409 {error, seq} for a chunk ahead; without the feature clients record whole
 (/api/voice or /api/voice/raw). The feature is a name in features, like voice.raw — not a key of snapshot.voice.
