@@ -781,9 +781,11 @@
       "path": "/api/voice",
       "body": [
         "data",
+        "path",
         "mime",
         "session"
       ],
+      "note": "Ядро voice-path (признак voice.send в features, рядом с voice.raw): вместо data — path уже загруженного вложения, значение из ответа /api/upload/raw вида attachments/ID/имя (вне папки вложений — 400). То же у /api/voice/raw: query path без тела. Модели нет — «Расшифровать заново» идёт телом. Клиент (iPhone, Mac): запись грузит один раз, на расшифровку шлёт path; 400 по path — откат на тело; без признака — прежнее поведение.",
       "absent": {
         "session": "нет до ядра PR #301 (voice-failed-keep): адресат записи, ядро до него поле не читает; клиенты шлют всегда"
       },

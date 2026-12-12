@@ -2,6 +2,11 @@
 
 ## Unreleased (API 1, rules rev 5)
 
+POST /api/voice {path, mime, session} and POST /api/voice/raw?path=&mime=&session= (empty body) behind feature voice.send (core voice-path,
+next to voice.raw): path is the value of an already uploaded attachment from /api/upload/raw (attachments/ID/name; outside the attachments
+folder 400), the hub reads the file itself, so a recording that goes both as an attachment and for transcription is uploaded once. No model
+in this form (redo stays by body). Clients: 400 on path falls back to sending the body; without the feature nothing changes.
+
 Unread Space pages (module hubbahub-space 0.22.0, feature space.pages.unread; v1.js unchanged): snapshot key space_pages_unread —
 the number of pages whose rev is above the one the owner has seen; POST /api/space/pages/seen {id | name | slug} answers
 space_pages_seen {ok, unread} and marks the page's current rev. 400/404/403 are final: the client drops the mark silently. The hub
