@@ -164,14 +164,17 @@ export function messagesOf(events) {
 const ev0 = (m) => Number(m.id.slice(1));
 const MOVING = ["queued", "ready", "typing", "aside"];   // ещё в пути к сессии — не потеря
 
-/** Журнал против лент после правил: lines — {сессия: строки после правил}, states — состояния сообщений снимка. */
-export function checkJournal(messages, lines, states = {}) {
+/** Журнал против лент после правил: lines — {сессия: строки после правил}, states — состояния сообщений снимка.
+ *  upto — seq снимка, взятого перед лентами: журнал читается после сверки вызовов (до двух минут), пришедшее позже
+ *  ленты ещё не показывали — его сверит следующий прогон. */
+export function checkJournal(messages, lines, states = {}, upto = Infinity) {
   const out = [];
   const shown = new Map();   // id → строки лент с этим сообщением
   for (const [name, items] of Object.entries(lines)) {
     for (const it of items) if (it.kind === "in" && it.id) shown.set(it.id, [...(shown.get(it.id) || []), { ...it, session: name }]);
   }
   for (const m of messages) {
+    if (ev0(m) > upto) continue;
     const rows = shown.get(m.id) || [];
     const mine = rows.filter((r) => !r.sender);
     if (!m.owner) {
@@ -373,7 +376,8 @@ async function main(argv) {
       problems.push(...checkCore(contract, rules, dir).map((p) => `код хаба ${dir}: ${p}`));
     }
     if (arg("--journal")) {
-      problems.push(...checkJournal(journalMessages(arg("--journal"), Number(arg("--hours") || 6)), lines, view.messages || {}));
+      problems.push(...checkJournal(journalMessages(arg("--journal"), Number(arg("--hours") || 6)), lines, view.messages || {},
+                                   Number(snap.seq) || Infinity));
     }
   } catch (e) {
     problems.push(`сверка не прошла: ${e.message}`);

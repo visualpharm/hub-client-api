@@ -186,6 +186,11 @@ test("журнал против ленты: слово владельца на �
   assert.deepEqual(checkJournal([{ id: "m12", session: "hub", owner: true, channel: "web" }], { hub: items }, { m12: { state: "cancelled" } }), []);
   // остановленному исполнителю слово ушло тому, кто поднял: в его ленте его нет — не расхождение
   assert.deepEqual(checkJournal([{ id: "m9", session: "hub", owner: true, channel: "web", rerouted: true }], { hub: gone }, states), []);
+  // пришло после снятия лент (номер больше seq снимка, с которого сверка начала): ленты его ещё не могли показать —
+  // не расхождение, сверит следующий прогон; до снимка — по-прежнему расхождение
+  const late = [{ id: "m9", session: "hub", owner: true, channel: "mod:hubbahub-screencast", text: "Скринкаст", took: ["hub"] }];
+  assert.deepEqual(checkJournal(late, { hub: gone }, states, 8), []);
+  assert.match(checkJournal(late, { hub: gone }, states, 9)[0], /слова владельца m9 нет в ленте/);
 });
 
 test("вызовы клиентов: хаб не отвечает на запрос договора — расхождение; необязательное на этом хабе — нет", async () => {
