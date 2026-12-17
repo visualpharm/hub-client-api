@@ -331,9 +331,23 @@ export async function get(url, text = false, { tries = RETRIES, wait = sleep } =
       await wait(pauseFor(r.headers.get("retry-after")));
       continue;
     }
-    if (!r.ok) throw new Error(`${url}: ${r.status}`);
+    if (!r.ok) {
+      const err = new Error(`${url}: ${r.status}`);
+      // страница хаба под паролем: локальному сторожу без входа данных не дают — это не расхождение
+      if (r.status === 401 && (await r.text().catch(() => "")).includes('"signin"')) err.signin = true;
+      throw err;
+    }
     return text ? r.text() : r.json();
   }
+}
+
+/** Страница под паролем: одна строка «нет данных» один раз (по файлу состояния), код 0 — не расхождение. */
+export function noData(state, log = console.log) {
+  const mark = "no-data: page-password";
+  if (state && fs.existsSync(state) && fs.readFileSync(state, "utf8") === mark) return 0;
+  log("нет данных: страница хаба под паролем, сверка клиентского API пропущена");
+  if (state) fs.writeFileSync(state, mark);
+  return 0;
 }
 
 async function main(argv) {
@@ -380,6 +394,7 @@ async function main(argv) {
                                    Number(snap.seq) || Infinity));
     }
   } catch (e) {
+    if (e.signin) return noData(arg("--state"));
     problems.push(`сверка не прошла: ${e.message}`);
   }
   const unique = [...new Set(problems)];
