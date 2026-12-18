@@ -184,6 +184,13 @@ test("журнал против ленты: слово владельца на �
   // старше ленты или снято — не расхождение
   assert.deepEqual(checkJournal([{ id: "m0", session: "hub", owner: true, channel: "web" }], { hub: items }, { m0: {} }), []);
   assert.deepEqual(checkJournal([{ id: "m12", session: "hub", owner: true, channel: "web" }], { hub: items }, { m12: { state: "cancelled" } }), []);
+  // владелец сам отменил (message.cancel) — снимок отдаёт failed, это не потеря
+  const cev = [{ seq: 5, type: "message.received", entity: "hub", data: { to: "hub", owner: true, channel: "web", text: "x" } },
+               { seq: 9, type: "message.cancel", entity: "m5", data: { channel: "web", owner: true } }];
+  const cm = messagesOf(cev);
+  assert.equal(cm[0].cancelled, true);
+  assert.deepEqual(checkJournal(cm, { hub: [] }, { m5: { state: "failed" } }), []);
+  assert.equal(checkJournal(messagesOf([cev[0]]), { hub: [] }, { m5: { state: "failed" } }).length, 1);
   // остановленному исполнителю слово ушло тому, кто поднял: в его ленте его нет — не расхождение
   assert.deepEqual(checkJournal([{ id: "m9", session: "hub", owner: true, channel: "web", rerouted: true }], { hub: gone }, states), []);
   // пришло после снятия лент (номер больше seq снимка, с которого сверка начала): ленты его ещё не могли показать —

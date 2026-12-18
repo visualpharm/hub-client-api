@@ -137,12 +137,13 @@ export function journalMessages(file, hours, now = Date.now() / 1000) {
 const mid = (m) => (/^m\d+/.exec(String(m || "")) || [""])[0];
 
 export function messagesOf(events) {
-  const out = [], stopped = new Map(), took = new Map();   // сессия → номер последней остановки; mN → сессии доставки
+  const out = [], stopped = new Map(), took = new Map(), cancelled = new Set();   // сессия → номер последней остановки; mN → сессии доставки
   let rotated = 0;   // номер последней ротации журнала
   const give = (id, who) => { if (id && who) took.set(id, new Set([...(took.get(id) || []), who])); };
   for (const ev of events) {
     const d = ev.data || {};
     if (ev.type === "session.stop_requested") stopped.set(ev.entity, ev.seq);
+    else if (ev.type === "message.cancel") { if (d.owner === true) cancelled.add(ev.entity); }   // владелец сам отменил — в снимке «failed», это не потеря
     else if (ev.type === "core.snapshot") { if (d.why === "rotate") rotated = Math.max(rotated, ev.seq); }
     else if (ev.type === "turn.started") for (const m of [d.marker, ...(d.also || [])]) give(mid(m), ev.entity);
     else if (ev.type === "host.done" && d.do === "type" && ["sent", "already sent"].includes(d.result)) give(mid(d.message), ev.entity);
@@ -155,6 +156,7 @@ export function messagesOf(events) {
   for (const m of out) {
     m.took = [...(took.get(m.id) || [])];
     m.fed = ev0(m) > rotated;
+    m.cancelled = cancelled.has(m.id);
     // исполнителя остановили позже — его очередь ядро отдало тому, кто поднял: слово владельца ушло в ленту другой сессии
     m.rerouted = (stopped.get(m.session) || 0) > ev0(m);
   }
@@ -186,7 +188,7 @@ export function checkJournal(messages, lines, states = {}, upto = Infinity) {
       const took = m.took || [];
       // ядро отдало слово другой сессии (спящий исполнитель → тот, кто его поднял): с лентой адресата не сверяем
       if (m.rerouted || (took.length && !took.includes(m.session))) continue;
-      if (["cancelled", "removed"].includes(state)) continue;
+      if (m.cancelled || ["cancelled", "removed"].includes(state)) continue;
       if (!took.length) {
         // ни одна сессия его не взяла и ни одна лента не показывает — настоящая потеря (в пути — ещё нет)
         if (state && !MOVING.includes(state)) out.push(`${m.session}: слово владельца ${m.id} принято ядром, но не доставлено (${state}) и нет в ленте: «${cut(m.text)}»`);
