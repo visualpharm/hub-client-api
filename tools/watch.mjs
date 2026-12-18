@@ -75,7 +75,7 @@ export function checkLive(name, raw, adapted) {
   return out;
 }
 
-const WANT = ['"message.received"', '"session.stop_requested"', '"turn.started"', '"host.done"'];
+const WANT = ['"message.received"', '"session.stop_requested"', '"turn.started"', '"host.done"', '"message.cancel"'];
 const TS = /^\{"seq":(\d+),"ts":([\d.]+)/;
 
 /** События журнала с ts не раньше since: файл читается с конца кусками, пока не встретится строка старше since.
